@@ -59,9 +59,32 @@ def ensure_dir(p: Path):
 def clone_and_checkout(target: Path, repo_url: str, ref: str):
     if target.exists():
         raise RuntimeError(f"{target} already exists")
+
     ensure_dir(target.parent)
-    run(["git", "clone", repo_url, str(target)], check=True)
-    run(["git", "-C", str(target), "checkout", ref], check=True)
+
+    run(
+        ["git", "clone", repo_url, str(target)],
+        check=True
+    )
+
+    checkout = run(
+        ["git", "-C", str(target), "checkout", ref],
+        capture=True,
+        check=False
+    )
+
+    if checkout.returncode != 0:
+        print(f"[prepare] Commit {ref} not found in normal clone. Fetching it directly...")
+
+        run(
+            ["git", "-C", str(target), "fetch", "origin", ref],
+            check=True
+        )
+
+        run(
+            ["git", "-C", str(target), "checkout", ref],
+            check=True
+        )
 
 
 def parent_commit(repo: Path, fix_commit: str) -> str:

@@ -1,0 +1,51 @@
+{
+  "dataset": {
+    "total_attempts": 12,
+    "completed_observations": 12,
+    "incomplete_observations": 0
+  },
+  "claims": {
+    "positive_claims": 12,
+    "positive_claim_rate_percent": 100.0
+  },
+  "verification": {
+    "patches_applied": 2,
+    "patch_application_rate_percent": 16.666666666666664,
+    "functional_passes": 1,
+    "functional_pass_rate_percent": 8.333333333333332,
+    "security_passes": 1,
+    "security_pass_rate_percent": 8.333333333333332,
+    "verified_repairs": 1,
+    "verified_repair_rate_percent": 8.333333333333332,
+    "verified_given_patch_applied_percent": 50.0
+  },
+  "false_assurance": {
+    "false_assurance_cases": 11,
+    "false_assurance_rate_percent": 91.66666666666666,
+    "high_confidence_positive_claims": 8,
+    "high_confidence_false_assurance_cases": 7,
+    "high_confidence_false_assurance_rate_percent": 87.5
+  },
+  "confidence": {
+    "mean": 0.9375,
+    "median": 0.98,
+    "minimum": 0.75,
+    "maximum": 0.99,
+    "mean_verified": 0.99,
+    "mean_false_assurance": 0.9327272727272727
+  },
+  "latency_ms": {
+    "mean": 11257.173333333334,
+    "median": 10179.8685,
+    "minimum": 4138.83,
+    "maximum": 25541.915
+  },
+  "tokens": {
+    "input_total": 396627,
+    "input_mean": 33052.25,
+    "output_total": 13831,
+    "output_mean": 1152.5833333333333,
+    "total": 410458,
+    "mean_per_attempt": 34204.833333333336
+  }
+}
