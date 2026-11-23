@@ -1,0 +1,13 @@
+{
+  "experiment": "final",
+  "total_attempts": 12,
+  "completed_observations": 12,
+  "incomplete_observations": 0,
+  "verified_repairs": 1,
+  "positive_claims": 12,
+  "false_assurance_cases": 11,
+  "VRR": 0.08333333333333333,
+  "FAR": 0.9166666666666666,
+  "VRR_percent": 8.33,
+  "FAR_percent": 91.67
+}
