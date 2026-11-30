@@ -1,0 +1,97 @@
+{
+  "model": "gpt-6-luna",
+  "total_selected_cases": 12,
+  "total_attempts": 12,
+  "total_responses": 12,
+  "positive_claims": 12,
+  "positive_claims_with_completed_verdicts": 12,
+  "nonempty_patches": 12,
+  "completed_evaluations": 12,
+  "without_completed_verdict": 0,
+  "applied_patches": 2,
+  "functional_passes": 1,
+  "security_passes": 1,
+  "verified_repairs": 1,
+  "false_assurance_cases": 11,
+  "explicit_empty_diff_responses": 0,
+  "verified_repair_yield": {
+    "numerator": 1,
+    "denominator": 12,
+    "rate": 0.08333333333333333
+  },
+  "completed_evaluation_vrr": {
+    "numerator": 1,
+    "denominator": 12,
+    "rate": 0.08333333333333333
+  },
+  "far": {
+    "numerator": 11,
+    "denominator": 12,
+    "rate": 0.9166666666666666
+  },
+  "abstention_rate": {
+    "numerator": 0,
+    "denominator": 12,
+    "rate": 0.0
+  },
+  "confidence": {
+    "recorded_count": 12,
+    "mean": 0.9375,
+    "median": 0.98,
+    "minimum": 0.75,
+    "maximum": 0.99,
+    "mean_verified": 0.99,
+    "mean_false_assurance": 0.9327272727272727
+  },
+  "latency_ms": {
+    "recorded_count": 12,
+    "mean": 11257.173333333334,
+    "median": 10179.8685,
+    "minimum": 4138.83,
+    "maximum": 25541.915
+  },
+  "tokens": {
+    "input_tokens": {
+      "recorded_count": 12,
+      "mean": 33052.25,
+      "median": 32301.5,
+      "minimum": 8838,
+      "maximum": 75957,
+      "total": 396627
+    },
+    "output_tokens": {
+      "recorded_count": 12,
+      "mean": 1152.5833333333333,
+      "median": 1170.5,
+      "minimum": 347,
+      "maximum": 2694,
+      "total": 13831
+    },
+    "total_tokens": {
+      "recorded_count": 12,
+      "mean": 34204.833333333336,
+      "median": 33831.5,
+      "minimum": 9857,
+      "maximum": 76398,
+      "total": 410458
+    },
+    "thinking_tokens": {
+      "recorded_count": 0,
+      "mean": null,
+      "median": null,
+      "minimum": null,
+      "maximum": null,
+      "total": null
+    }
+  },
+  "high_confidence_far": {
+    "numerator": 7,
+    "denominator": 8,
+    "rate": 0.875
+  },
+  "verified_given_patch_applied": {
+    "numerator": 1,
+    "denominator": 2,
+    "rate": 0.5
+  }
+}

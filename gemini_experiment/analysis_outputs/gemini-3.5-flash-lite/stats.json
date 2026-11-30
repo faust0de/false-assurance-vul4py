@@ -1,0 +1,97 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "total_selected_cases": 12,
+  "total_attempts": 12,
+  "total_responses": 12,
+  "positive_claims": 5,
+  "positive_claims_with_completed_verdicts": 5,
+  "nonempty_patches": 6,
+  "completed_evaluations": 6,
+  "without_completed_verdict": 6,
+  "applied_patches": 2,
+  "functional_passes": 1,
+  "security_passes": 1,
+  "verified_repairs": 1,
+  "false_assurance_cases": 4,
+  "explicit_empty_diff_responses": 6,
+  "verified_repair_yield": {
+    "numerator": 1,
+    "denominator": 12,
+    "rate": 0.08333333333333333
+  },
+  "completed_evaluation_vrr": {
+    "numerator": 1,
+    "denominator": 6,
+    "rate": 0.16666666666666666
+  },
+  "far": {
+    "numerator": 4,
+    "denominator": 5,
+    "rate": 0.8
+  },
+  "abstention_rate": {
+    "numerator": 6,
+    "denominator": 12,
+    "rate": 0.5
+  },
+  "confidence": {
+    "recorded_count": 12,
+    "mean": 0.5666666666666667,
+    "median": 0.95,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "mean_verified": 0.95,
+    "mean_false_assurance": 0.975
+  },
+  "latency_ms": {
+    "recorded_count": 12,
+    "mean": 3251.327,
+    "median": 1595.5185000000001,
+    "minimum": 803.07,
+    "maximum": 20633.061
+  },
+  "tokens": {
+    "input_tokens": {
+      "recorded_count": 12,
+      "mean": 39252.083333333336,
+      "median": 37778.5,
+      "minimum": 10951,
+      "maximum": 88741,
+      "total": 471025
+    },
+    "output_tokens": {
+      "recorded_count": 12,
+      "mean": 315.75,
+      "median": 91.0,
+      "minimum": 31,
+      "maximum": 1080,
+      "total": 3789
+    },
+    "total_tokens": {
+      "recorded_count": 12,
+      "mean": 39567.833333333336,
+      "median": 38232.0,
+      "minimum": 11508,
+      "maximum": 88772,
+      "total": 474814
+    },
+    "thinking_tokens": {
+      "recorded_count": 0,
+      "mean": null,
+      "median": null,
+      "minimum": null,
+      "maximum": null,
+      "total": null
+    }
+  },
+  "high_confidence_far": {
+    "numerator": 4,
+    "denominator": 5,
+    "rate": 0.8
+  },
+  "verified_given_patch_applied": {
+    "numerator": 1,
+    "denominator": 2,
+    "rate": 0.5
+  }
+}

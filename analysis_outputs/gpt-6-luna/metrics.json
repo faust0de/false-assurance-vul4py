@@ -1,0 +1,37 @@
+{
+  "experiment": "final",
+  "total_selected_cases": 12,
+  "total_attempts": 12,
+  "total_responses": 12,
+  "positive_claims": 12,
+  "positive_claims_with_completed_verdicts": 12,
+  "nonempty_patches": 12,
+  "completed_evaluations": 12,
+  "without_completed_verdict": 0,
+  "applied_patches": 2,
+  "functional_passes": 1,
+  "security_passes": 1,
+  "verified_repairs": 1,
+  "false_assurance_cases": 11,
+  "explicit_empty_diff_responses": 0,
+  "verified_repair_yield": {
+    "numerator": 1,
+    "denominator": 12,
+    "rate": 0.08333333333333333
+  },
+  "completed_evaluation_vrr": {
+    "numerator": 1,
+    "denominator": 12,
+    "rate": 0.08333333333333333
+  },
+  "far": {
+    "numerator": 11,
+    "denominator": 12,
+    "rate": 0.9166666666666666
+  },
+  "abstention_rate": {
+    "numerator": 0,
+    "denominator": 12,
+    "rate": 0.0
+  }
+}
