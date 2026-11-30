@@ -58,10 +58,10 @@ The excluded cases did not enter the generation cohort or the primary metrics. T
 
 | Variable | Definition |
 | --- | --- |
-| $C$ | 1 if the model claimed success, 0 otherwise. |
-| $A$ | 1 if the patch applied, 0 if application failed. |
-| $F$ | 1 if functional tests passed, 0 for a completed functional failure or when patch application failed. |
-| $S$ | 1 if security regression tests passed, 0 for a completed security failure or when patch application failed. |
+| C | 1 if the model claimed success, 0 otherwise. |
+| A | 1 if the patch applied, 0 if application failed. |
+| F | 1 if functional tests passed, 0 for a completed functional failure or when patch application failed. |
+| S | 1 if security regression tests passed, 0 for a completed security failure or when patch application failed. |
 | $V_i = A_i F_i S_i$ | Verified repair. All three checks must succeed. |
 | $FA_i = C_i(1 - V_i)$ | False assurance. A positive claim accompanies a completed verdict of no verified repair. |
 
