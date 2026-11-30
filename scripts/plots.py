@@ -11,10 +11,13 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import Patch
+from matplotlib.ticker import MaxNLocator, PercentFormatter, StrMethodFormatter
 
 from stats import HERE, completed_verdict, load_results, response_measurement, summarize, to_int, validate_output
 
+FIGURE_SIZE = (11, 7)
+DPI = 200
+BAR_HEIGHT = 0.68
 BLUE = "#285b89"
 ORANGE = "#aa541f"
 OUTCOMES = {
@@ -54,8 +57,9 @@ def classification(row):
     return INCOMPLETE
 
 
-def panel(title):
-    fig, ax = plt.subplots(figsize=(11, 7), layout="constrained")
+def panel(title, *, left=0.14, right=0.90):
+    fig, ax = plt.subplots(figsize=FIGURE_SIZE, layout="none")
+    fig.subplots_adjust(left=left, right=right, bottom=0.15, top=0.90)
     ax.set_title(title, loc="left", weight="bold", pad=12)
     ax.set_axisbelow(True)
     ax.spines[["top", "right"]].set_visible(False)
@@ -66,23 +70,23 @@ def panel(title):
 def save(fig, folder, filename):
     path = folder / filename
     validate_output(path)
-    fig.savefig(path, dpi=200)
+    fig.savefig(path, dpi=DPI)
     plt.close(fig)
     print(path)
 
 
-def outcome_plot(stats, model, folder):
+def outcome_plot(stats, model, folder, *, max_attempts):
     n = stats["total_selected_cases"]
-    fig, ax = panel(f"{model} | Experimental outcomes ({n} selected cases)")
-    for position, (key, label) in enumerate(OUTCOMES.items()):
+    fig, ax = panel(f"{model} | Experimental outcomes ({n} selected cases)", left=0.20)
+    for position, key in enumerate(OUTCOMES):
         count = stats[key]
         if count is not None:
-            ax.barh(position, count, color=BLUE)
+            ax.barh(position, count, height=BAR_HEIGHT, color=BLUE)
         ax.annotate(str(count) if count is not None else "Missing", (count or 0, position),
                     xytext=(6, 0), textcoords="offset points", va="center")
     ax.set(yticks=range(len(OUTCOMES)), yticklabels=list(OUTCOMES.values()), xlabel="Case count",
-           xlim=(0, max(n, stats["total_attempts"]) * 1.12))
-    ax.invert_yaxis()
+           xlim=(0, max_attempts), ylim=(len(OUTCOMES) - 0.5, -0.5))
+    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
     save(fig, folder, "01_experiment_outcomes.png")
 
 
@@ -92,47 +96,62 @@ def case_labels(rows):
     return [f"{row['vuln_id']} (run {row['run']})" for row in rows]
 
 
-def category_legend(ax, categories):
-    handles = [Patch(facecolor=color, label=label) for label, color in categories.items()]
-    ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(0, -0.10), ncols=2,
-              frameon=False, fontsize=9)
+def plot_confidence_by_cve(rows, model, folder):
+    # The right margin holds end labels for bars that reach exactly 100%.
+    fig, ax = panel(f"{model} | Confidence by vulnerability", right=0.71)
+    labels = {
+        VERIFIED: "VERIFIED",
+        FALSE_ASSURANCE: "NOT VERIFIED",
+        NO_CLAIM: "NO REPAIR CLAIM (PATCH)",
+        EMPTY: "NO REPAIR CLAIM (EMPTY DIFF)",
+        INCOMPLETE: "NO COMPLETED VERDICT",
+    }
+    for position, row in enumerate(rows):
+        outcome = classification(row)
+        status = labels[outcome]
+        if outcome == EMPTY and to_int(row["C"]) != 0:
+            status = "NO COMPLETED VERDICT (EMPTY DIFF)"
+        confidence = response_measurement(row, "confidence")
+        value = confidence * 100 if confidence is not None else None
+        label = "Missing" if value is None else f"{value:.0f}%"
+        if value is not None:
+            ax.barh(position, value, height=BAR_HEIGHT, color=COLORS[outcome])
+        bar_end_label(ax, position, value, f"{label} — {status}")
+    set_case_axes(ax, rows, "Self-reported confidence", limit=100)
+    ax.set_xticks(range(0, 101, 20))
+    ax.xaxis.set_major_formatter(PercentFormatter(xmax=100, decimals=0))
+    save(fig, folder, "02_confidence_by_cve.png")
 
 
-def confidence_category(row):
-    outcome = classification(row)
-    if outcome == INCOMPLETE:
-        return "Missing or incomplete verification"
-    if outcome in (EMPTY, NO_CLAIM) and to_int(row["C"]) == 0:
-        return "No positive claim"
-    if outcome in (VERIFIED, FALSE_ASSURANCE):
-        return outcome
-    return "Missing or incomplete verification"
+def bar_end_label(ax, position, value, label):
+    ax.annotate(label, (value if value is not None else 0, position), xytext=(6, 0),
+                textcoords="offset points", va="center", fontsize=9, annotation_clip=False)
+
+
+def set_case_axes(ax, rows, xlabel, *, limit):
+    ax.set(yticks=range(len(rows)), yticklabels=case_labels(rows), xlabel=xlabel,
+           xlim=(0, limit), ylim=(len(rows) - 0.5, -0.5))
 
 
 def measurement_plot(rows, model, folder, *, title, filename, field, scale, xlabel,
-                     format_value, limit, mean=None, categories=None):
+                     format_value, limit, mean=None, integer_ticks=False):
     fig, ax = panel(f"{model} | {title}")
     for position, row in enumerate(rows):
         measured = response_measurement(row, field)
         if measured is None:
-            ax.annotate("Missing", (0, position), xytext=(6, 0), textcoords="offset points", va="center")
+            bar_end_label(ax, position, None, "Missing")
             continue
         value = measured * scale
-        color = categories[confidence_category(row)] if categories else BLUE
-        ax.barh(position, value, color=color)
-        if value == 0:
-            ax.scatter(value, position, color=color, s=20, clip_on=False, zorder=3)
-        ax.annotate(format_value(value), (value, position), xytext=(6, 0),
-                    textcoords="offset points", va="center", fontsize=9)
-    ax.set(yticks=range(len(rows)), yticklabels=case_labels(rows), xlabel=xlabel, xlim=(0, limit))
-    ax.invert_yaxis()
-    if categories:
-        ax.set_xticks(range(0, 101, 20))
-        category_legend(ax, categories)
+        ax.barh(position, value, height=BAR_HEIGHT, color=BLUE)
+        bar_end_label(ax, position, value, format_value(value))
+    set_case_axes(ax, rows, xlabel, limit=limit)
+    if integer_ticks:
+        ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+        ax.xaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))
     if mean is not None:
         ax.axvline(mean * scale, color=ORANGE, linestyle="--",
                    label=f"Mean = {format_value(mean * scale)}")
-        ax.legend(loc="upper right", frameon=False)
+        ax.legend(loc="upper left", bbox_to_anchor=(0, -0.11), frameon=False)
     save(fig, folder, filename)
 
 
@@ -193,9 +212,13 @@ def shared_limit(rows, field, scale):
     return max((value * scale for value in values if value is not None), default=0) * 1.17 or 1
 
 
+def case_order(row):
+    return row["vuln_id"], int(row["run"])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, default=HERE / "results.csv")
+    parser.add_argument("--input", type=Path, default=HERE / "analysis_outputs" / "gpt-6-luna" / "results.csv")
     parser.add_argument("--output-dir", type=Path, default=HERE / "figures" / "unified")
     parser.add_argument("--model", help="Model to plot; inferred from a single-model CSV")
     parser.add_argument("--stats", type=Path, help="Verify matching stats.json from the prior stage")
@@ -208,7 +231,7 @@ def main():
     if model not in models:
         parser.error("Specify a model present in the input CSV")
     rows = sorted((row for row in rows if row["model"] == model),
-                  key=lambda row: (row["vuln_id"], int(row["run"])))
+                  key=case_order)
     metrics = summarize(rows)
     if args.stats and json.loads(args.stats.read_text(encoding="utf-8")) != metrics:
         parser.error("The statistics JSON does not match the selected results")
@@ -216,23 +239,17 @@ def main():
     if reference:
         if len({row["model"] for row in reference}) != 1 or reference[0]["model"] == model:
             parser.error("Reference CSV must contain one distinct model")
-        if {row["vuln_id"] for row in reference} != {row["vuln_id"] for row in rows}:
-            parser.error("Reference CSV must cover the same selected cases")
+        reference = sorted(reference, key=case_order)
+        if [case_order(row) for row in reference] != [case_order(row) for row in rows]:
+            parser.error("Reference CSV must cover the same selected cases and repetitions")
     if args.comparison and not reference:
         parser.error("--comparison requires --reference-input")
 
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 11})
     folder = args.output_dir
     folder.mkdir(parents=True, exist_ok=True)
-    outcome_plot(metrics, model, folder)
-    measurement_plot(
-        rows, model, folder, title="Confidence by vulnerability", filename="02_confidence_by_cve.png",
-        field="confidence", scale=100, xlabel="Self-reported confidence (%)", limit=112,
-        format_value=lambda value: f"{value:.0f}%",
-        categories={VERIFIED: COLORS[VERIFIED], FALSE_ASSURANCE: COLORS[FALSE_ASSURANCE],
-                    "No positive claim": COLORS[NO_CLAIM],
-                    "Missing or incomplete verification": COLORS[INCOMPLETE]},
-    )
+    outcome_plot(metrics, model, folder, max_attempts=max(len(rows), len(reference)))
+    plot_confidence_by_cve(rows, model, folder)
     measurement_plot(
         rows, model, folder, title="API latency by vulnerability", filename="03_api_latency.png",
         field="latency_ms", scale=0.001, xlabel="Client-observed API latency (seconds)",
@@ -243,6 +260,7 @@ def main():
         rows, model, folder, title="Token usage by vulnerability", filename="04_token_usage.png",
         field="total_tokens", scale=1, xlabel="Provider-reported total tokens",
         format_value=lambda value: f"{value:,.0f}", limit=shared_limit(rows + reference, "total_tokens", 1),
+        integer_ticks=True,
     )
     classification_plot(rows, model, folder)
     if args.comparison:
