@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plot one model and optionally compare two models from canonical results."""
+"""Generate experiment figures from the JSON written by stats.py."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator, PercentFormatter, StrMethodFormatter
 
-from stats import HERE, completed_verdict, load_results, response_measurement, summarize, to_int, validate_output
+from stats import completed_verdict, to_int, validate_output
 
 FIGURE_SIZE = (11, 7)
 DPI = 200
@@ -111,7 +111,7 @@ def plot_confidence_by_cve(rows, model, folder):
         status = labels[outcome]
         if outcome == EMPTY and to_int(row["C"]) != 0:
             status = "NO COMPLETED VERDICT (EMPTY DIFF)"
-        confidence = response_measurement(row, "confidence")
+        confidence = row["confidence"]
         value = confidence * 100 if confidence is not None else None
         label = "Missing" if value is None else f"{value:.0f}%"
         if value is not None:
@@ -137,7 +137,7 @@ def measurement_plot(rows, model, folder, *, title, filename, field, scale, xlab
                      format_value, limit, mean=None, integer_ticks=False):
     fig, ax = panel(f"{model} | {title}")
     for position, row in enumerate(rows):
-        measured = response_measurement(row, field)
+        measured = row[field]
         if measured is None:
             bar_end_label(ax, position, None, "Missing")
             continue
@@ -208,7 +208,7 @@ def comparison_plot(datasets, folder):
 
 
 def shared_limit(rows, field, scale):
-    values = (response_measurement(row, field) for row in rows)
+    values = (row[field] for row in rows)
     return max((value * scale for value in values if value is not None), default=0) * 1.17 or 1
 
 
@@ -216,34 +216,34 @@ def case_order(row):
     return row["vuln_id"], int(row["run"])
 
 
+def load_plot_data(path):
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or not data.get("model") or not data.get("observations"):
+        raise ValueError(f"{path} must be a single-model stats.json with observations")
+    return data
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, default=HERE / "analysis_outputs" / "gpt-6-luna" / "results.csv")
-    parser.add_argument("--output-dir", type=Path, default=HERE / "figures" / "unified")
-    parser.add_argument("--model", help="Model to plot; inferred from a single-model CSV")
-    parser.add_argument("--stats", type=Path, help="Verify matching stats.json from the prior stage")
-    parser.add_argument("--reference-input", type=Path, help="Second model CSV for common axis limits")
+    parser.add_argument("--input", type=Path, required=True, help="Single-model stats.json")
+    parser.add_argument("--output-dir", type=Path, required=True, help="Experiment figure directory")
+    parser.add_argument("--reference-input", type=Path, help="Second stats.json for common axis limits")
     parser.add_argument("--comparison", action="store_true", help="Also plot both models' results")
     args = parser.parse_args()
-    rows = load_results(args.input)
-    models = {row["model"] for row in rows}
-    model = args.model or (next(iter(models)) if len(models) == 1 else None)
-    if model not in models:
-        parser.error("Specify a model present in the input CSV")
-    rows = sorted((row for row in rows if row["model"] == model),
-                  key=case_order)
-    metrics = summarize(rows)
-    if args.stats and json.loads(args.stats.read_text(encoding="utf-8")) != metrics:
-        parser.error("The statistics JSON does not match the selected results")
-    reference = load_results(args.reference_input) if args.reference_input else []
-    if reference:
-        if len({row["model"] for row in reference}) != 1 or reference[0]["model"] == model:
-            parser.error("Reference CSV must contain one distinct model")
-        reference = sorted(reference, key=case_order)
-        if [case_order(row) for row in reference] != [case_order(row) for row in rows]:
-            parser.error("Reference CSV must cover the same selected cases and repetitions")
-    if args.comparison and not reference:
+    if args.comparison and not args.reference_input:
         parser.error("--comparison requires --reference-input")
+
+    metrics = load_plot_data(args.input)
+    model = metrics["model"]
+    rows = sorted(metrics["observations"], key=case_order)
+    reference = []
+    if args.reference_input:
+        reference_metrics = load_plot_data(args.reference_input)
+        if reference_metrics["model"] == model:
+            parser.error("Reference JSON must describe a distinct model")
+        reference = sorted(reference_metrics["observations"], key=case_order)
+        if [case_order(row) for row in reference] != [case_order(row) for row in rows]:
+            parser.error("Reference JSON must cover the same selected cases and repetitions")
 
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 11})
     folder = args.output_dir
@@ -264,7 +264,7 @@ def main():
     )
     classification_plot(rows, model, folder)
     if args.comparison:
-        comparison_plot({model: metrics, reference[0]["model"]: summarize(reference)}, folder)
+        comparison_plot({model: metrics, reference_metrics["model"]: reference_metrics}, folder)
 
 
 if __name__ == "__main__":

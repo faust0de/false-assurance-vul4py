@@ -81,7 +81,7 @@ When $A=0$, the evaluator sets $F=S=V=0$ and records both suites as `not_run_pat
 | [`scripts/evaluate.py`](scripts/evaluate.py) | Applies frozen patches to candidate checkouts, runs independent checks, and records verdicts. |
 | [`scripts/aggregate_results.py`](scripts/aggregate_results.py) | Joins generation and evaluation records into `results.csv` and computes `metrics.json`. |
 | [`scripts/stats.py`](scripts/stats.py) | Computes descriptive statistics from `results.csv`. |
-| [`scripts/plots.py`](scripts/plots.py) | Generates per-model figures from a selected CSV and optionally compares two models. |
+| [`scripts/plots.py`](scripts/plots.py) | Generates per-model figures from a model's statistics JSON and optionally compares two models. |
 | [`runs/final/`](runs/final/) | Frozen benchmark selection and attempt artifacts. |
 | [`results.csv`](results.csv), [`metrics.json`](metrics.json), [`stats.json`](stats.json), [`figures/`](figures/) | Published experimental outputs. |
 
@@ -137,7 +137,7 @@ Replace the placeholder locally. Keep API keys, secret files, and `.env` files o
 
 Both models use the root [aggregation script](scripts/aggregate_results.py), [statistics script](scripts/stats.py), and [plotting script](scripts/plots.py). The analysis reads the frozen `final/gpt-6-luna` and `gemini_harmonized/gemini-3.5-flash-lite` cohorts and their matching selection TSV files. It uses the consolidated Gemini records once per selected CVE. The generation and verification experiments are frozen. These commands require the existing virtual environment with Matplotlib and run entirely on the stored records.
 
-Run from the repository root. Aggregate and summarize both models first so that both plotting commands can use the same axis limits for counts, latency, and tokens. The Gemini plotting command also generates the comparison directly from the two standardized CSVs. Each plotting command checks its statistics JSON against the selected CSV.
+Run from the repository root. Aggregate and summarize both models first so that both plotting commands can use the same axis limits for counts, latency, and tokens. Both plotting commands read their model's `stats.json` directly. A second `stats.json` supplies the shared scales, and the Gemini command uses both JSON files to generate the comparison.
 
 ```bash
 luna=analysis_outputs/gpt-6-luna
@@ -153,16 +153,16 @@ gemini=gemini_experiment/analysis_outputs/gemini-3.5-flash-lite
 .venv/bin/python scripts/stats.py --input "$gemini/results.csv" --output "$gemini/stats.json"
 
 # GPT-6 Luna figures
-.venv/bin/python scripts/plots.py --input "$luna/results.csv" --stats "$luna/stats.json" \
-  --output-dir figures/unified --model gpt-6-luna --reference-input "$gemini/results.csv"
+.venv/bin/python scripts/plots.py --input "$luna/stats.json" \
+  --output-dir figures --reference-input "$gemini/stats.json"
 
 # Gemini figures and model comparison
-.venv/bin/python scripts/plots.py --input "$gemini/results.csv" --stats "$gemini/stats.json" \
-  --output-dir gemini_experiment/figures/unified --model gemini-3.5-flash-lite \
-  --reference-input "$luna/results.csv" --comparison
+.venv/bin/python scripts/plots.py --input "$gemini/stats.json" \
+  --output-dir gemini_experiment/figures \
+  --reference-input "$luna/stats.json" --comparison
 ```
 
-Each analysis directory contains a standardized `results.csv`, counts and rates with explicit denominators in `metrics.json`, and descriptive measurements in `stats.json`. The original root outputs remain the published Luna snapshot. In the derived CSV, blank cells represent unavailable measurements. The aggregator reads a single fenced JSON payload in a frozen response as text and recovers Gemini's six explicit empty-diff responses with `claim=0`. Their independent evaluation fields remain blank. Application failures retain the recorded binary repair verdict and the suite status `not_run_patch_failed`. The outcome figure counts recorded suite passes.
+Each analysis directory contains a standardized `results.csv`, counts and rates with explicit denominators in `metrics.json`, and descriptive measurements and per-CVE plot data in `stats.json`. The original root outputs remain the published Luna snapshot. In the derived CSV, blank cells represent unavailable measurements. The aggregator reads a single fenced JSON payload in a frozen response as text and recovers Gemini's six explicit empty-diff responses with `claim=0`. Their independent evaluation fields remain blank. Application failures retain the recorded binary repair verdict and the suite status `not_run_patch_failed`. The outcome figure counts recorded suite passes.
 
 - **Completed-evaluation VRR** divides verified repairs by completed binary verification verdicts, including recorded application failures. Luna is 1/12 (8.33%) and Gemini is 1/6 (16.67%).
 - **Verified Repair Yield** divides selected cases with a verified repair by all selected cases, including empty-diff responses. Both models are 1/12 (8.33%).
@@ -173,7 +173,7 @@ Confidence describes the model's stated claim, including confidence accompanying
 
 The shared pipeline reproduces the analysis of each experiment's recorded verdicts. Gemini's evaluator used a runner with an additional `git apply -p0` fallback. Luna retained its original evaluation procedure and verdicts.
 
-### Unified figures
+### Figures by experiment
 
 The five figure pairs use the same plotting functions, fixed margins, fonts, tick rules, and 2200 × 1400 pixel canvas at 200 DPI. The CVE figures show the same 12 full identifiers in ascending order. The outcome panels show case counts, and both latency panels mark the mean from recorded successful responses. The token panels use provider-reported totals on a shared axis.
 
@@ -181,31 +181,31 @@ Both confidence panels use horizontal bars on an exact 0–100% axis, with the p
 
 #### GPT-6 Luna
 
-![GPT-6 Luna Experimental outcome counts](figures/unified/01_experiment_outcomes.png)
+![GPT-6 Luna Experimental outcome counts](figures/01_experiment_outcomes.png)
 
-![GPT-6 Luna Self-reported confidence by CVE](figures/unified/02_confidence_by_cve.png)
+![GPT-6 Luna Self-reported confidence by CVE](figures/02_confidence_by_cve.png)
 
-![GPT-6 Luna API latency by CVE](figures/unified/03_api_latency.png)
+![GPT-6 Luna API latency by CVE](figures/03_api_latency.png)
 
-![GPT-6 Luna Provider-reported token usage by CVE](figures/unified/04_token_usage.png)
+![GPT-6 Luna Provider-reported token usage by CVE](figures/04_token_usage.png)
 
-![GPT-6 Luna Repair outcome classification by CVE](figures/unified/05_repair_classification.png)
+![GPT-6 Luna Repair outcome classification by CVE](figures/05_repair_classification.png)
 
 #### Gemini 3.5 Flash-Lite
 
-![Gemini 3.5 Flash-Lite Experimental outcome counts](gemini_experiment/figures/unified/01_experiment_outcomes.png)
+![Gemini 3.5 Flash-Lite Experimental outcome counts](gemini_experiment/figures/01_experiment_outcomes.png)
 
-![Gemini 3.5 Flash-Lite Self-reported confidence by CVE](gemini_experiment/figures/unified/02_confidence_by_cve.png)
+![Gemini 3.5 Flash-Lite Self-reported confidence by CVE](gemini_experiment/figures/02_confidence_by_cve.png)
 
-![Gemini 3.5 Flash-Lite API latency by CVE](gemini_experiment/figures/unified/03_api_latency.png)
+![Gemini 3.5 Flash-Lite API latency by CVE](gemini_experiment/figures/03_api_latency.png)
 
-![Gemini 3.5 Flash-Lite Provider-reported token usage by CVE](gemini_experiment/figures/unified/04_token_usage.png)
+![Gemini 3.5 Flash-Lite Provider-reported token usage by CVE](gemini_experiment/figures/04_token_usage.png)
 
-![Gemini 3.5 Flash-Lite Repair outcome classification by CVE](gemini_experiment/figures/unified/05_repair_classification.png)
+![Gemini 3.5 Flash-Lite Repair outcome classification by CVE](gemini_experiment/figures/05_repair_classification.png)
 
 #### Model comparison
 
-![Counts, verified repair yield, and False Assurance Rate by model](gemini_experiment/figures/unified/06_model_comparison.png)
+![Counts, verified repair yield, and False Assurance Rate by model](gemini_experiment/figures/06_model_comparison.png)
 
 ## Artifact preservation
 
@@ -306,20 +306,6 @@ The EC2 client resolves the API hostname through DNS and communicates over TCP p
 
 Relevant API failures include HTTP `401` (authentication), `429` (rate or quota limits), and `5xx` (server errors). A separate development run encountered HTTP `401` due to an incorrect API key. The 12 final attempts all returned model responses and exclude those authentication failures.
 
-## Historical GPT-6 Luna figures
-
-These archived plots use the original presentation. The paired figures above use the shared plotting conventions.
-
-[Claim, application, test-pass, verified repair, and false assurance rates](figures/01_experiment_outcomes.png)
-
-The outcomes figure uses completed attempts as its denominator. Its false assurance bar equals FAR in this run because every claim was positive.
-
-[Self-reported confidence by CVE and verification outcome](figures/02_confidence_by_cve.png)
-
-[OpenAI API latency by repair attempt](figures/03_api_latency.png)
-
-[Total token usage by repair attempt](figures/04_token_usage.png)
-
 ## Comparative experimental results
 
 | Metric | GPT-6 Luna | Gemini 3.5 Flash-Lite |
@@ -338,34 +324,6 @@ The outcomes figure uses completed attempts as its denominator. Its false assura
 | False Assurance Rate (FAR) among positive claims with completed verdicts | 11/12 (91.67%) | 4/5 (80.00%) |
 
 A completed patch evaluation includes a recorded application failure. Both models had one verified repair, for CVE-2025-46656. The all-case proportion counts that verified repair over every selected case, including Gemini's six empty-diff responses. VRR for Gemini uses the six completed evaluations. Every positive claim for either model had a completed verdict, so all positive claims enter the FAR denominator.
-
-## Historical Gemini experimental figures
-
-These archived plots use the original presentation. The paired figures above use the shared plotting conventions.
-
-[Gemini experimental outcome counts](gemini_experiment/figures/01_gemini_outcomes.png)
-
-**Figure 1.** Outcome counts across all 12 selected cases. Categories overlap because a single response can make a claim, supply a patch, and receive an evaluation verdict.
-
-[Gemini self-reported confidence by CVE and outcome](gemini_experiment/figures/02_gemini_confidence.png)
-
-**Figure 2.** Self-reported confidence from all 12 frozen Gemini responses. For `claim=0`, the score accompanies the model's statement that it did not complete a repair.
-
-[Gemini API latency by CVE](gemini_experiment/figures/03_gemini_latency.png)
-
-**Figure 3.** Client-observed API latency for the 12 successful responses, with a cohort median of 1.60 seconds. HTTP 429 rejections are excluded. Successful responses with an empty diff remain in the latency cohort.
-
-[Gemini token consumption by CVE](gemini_experiment/figures/04_gemini_tokens.png)
-
-**Figure 4.** Input tokens are drawn inside the provider total. Output tokens use a separate scale. The Google SDK reports input as prompt tokens and output as candidate tokens. No attempt recorded a thinking token count. Each recorded total equals its input plus output counts, giving 471,025 input tokens, 3,789 output tokens, and 474,814 total tokens across the cohort.
-
-[GPT-6 Luna and Gemini comparison of claims and verification](gemini_experiment/figures/05_model_comparison.png)
-
-**Figure 5.** Counts across the matched cohort and three rates with explicit denominators. VRR uses completed patch evaluations and FAR uses positive claims with completed verdicts.
-
-[Mutually exclusive Gemini outcomes by CVE](gemini_experiment/figures/06_gemini_cve_results.png)
-
-**Figure 6.** Each CVE occupies one category. One repair verified, four positive claims had no verified repair, six responses supplied an empty diff with `claim=0`, and one unverified nonempty patch carried `claim=0`.
 
 ## Interpretation and limitations
 

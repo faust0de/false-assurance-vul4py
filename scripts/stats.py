@@ -44,8 +44,6 @@ def validate_output(path):
             raise ValueError(f"Analysis output overlaps experimental inputs: {path}")
         if resolved.parent == root and resolved.name in {"results.csv", "metrics.json", "stats.json"}:
             raise ValueError(f"Use a separate directory for derived output: {path}")
-        if resolved.parent == root / "figures":
-            raise ValueError(f"Use a subdirectory for derived figures: {path}")
 
 
 def write_json(path, data):
@@ -123,6 +121,21 @@ def describe(values):
     }
 
 
+def plot_observation(row):
+    return {
+        "vuln_id": row["vuln_id"],
+        "run": to_int(row["run"]),
+        "C": to_int(row["C"]),
+        "V": to_int(row["V"]),
+        "patch_present": to_int(row.get("patch_present")),
+        "generation_status": row.get("generation_status"),
+        "evaluation_status": row["evaluation_status"],
+        "confidence": response_measurement(row, "confidence"),
+        "latency_ms": response_measurement(row, "latency_ms"),
+        "total_tokens": response_measurement(row, "total_tokens", to_int),
+    }
+
+
 def summarize(rows):
     confidence = describe(response_measurement(row, "confidence") for row in rows)
     completed = [row for row in rows if completed_verdict(row)]
@@ -145,6 +158,7 @@ def summarize(rows):
     return {
         "model": rows[0]["model"],
         **counts,
+        "observations": [plot_observation(row) for row in rows],
         "confidence": confidence,
         "latency_ms": describe(response_measurement(row, "latency_ms") for row in rows),
         "tokens": tokens,
